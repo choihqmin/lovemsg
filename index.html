@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>lovemsg</title>
+    <link
+    rel="icon"
+   href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23A8DADC' d='M16 28C16 28 3 20 3 11.5 3 7 6.5 4 10 4c2.5 0 4.7 1.4 6 3.5C17.3 5.4 19.5 4 22 4c3.5 0 7 3 7 7.5C29 20 16 28 16 28z'/></svg>"
+/>
+    <link rel="stylesheet" href="/style.css" />
+    
+  </head>
+
+  <body>
+    <main id="app">
+      <button
+        id="helpButton"
+        class="help-button"
+        type="button"
+        aria-label="사용법 열기"
+        aria-controls="helpModal"
+        aria-expanded="false"
+      >
+        ?
+      </button>
+
+      <!-- 이름 입력 / 시작 전 설정 화면 -->
+      <section id="setupScreen" class="setup-screen">
+        <div class="setup-card">
+          <h1 class="setup-title">Send your <3 with your fingers!</h1>
+          <p class="setup-subtitle">
+            just try it
+          </p>
+
+          <form id="setupForm" class="setup-form">
+            <label class="setup-field">
+              <span>To.</span>
+              <input
+                id="recipientNameInput"
+                type="text"
+                name="recipientName"
+                placeholder="예: yun"
+                maxlength="12"
+                autocomplete="off"
+                required
+              />
+            </label>
+
+            <label class="setup-field">
+              <span>From.</span>
+              <input
+                id="senderNameInput"
+                type="text"
+                name="senderName"
+                placeholder="예: min"
+                maxlength="12"
+                autocomplete="off"
+              />
+            </label>
+
+<div class="setup-field setup-field-file">
+  <span class="setup-field-label">background image (optional)</span>
+
+  <label class="bg-picker" for="backgroundInput">
+    <span class="bg-picker-thumb" id="backgroundThumb">
+      <i class="bg-picker-icon"></i>
+    </span>
+
+    <span class="bg-picker-text">
+      <span class="bg-picker-title" id="backgroundFileName">select image</span>
+      <span class="bg-picker-hint">선택하지 않으면 기본 배경이 사용돼요.</span>
+    </span>
+  </label>
+
+  <input
+    id="backgroundInput"
+    type="file"
+    name="background"
+    accept="image/*"
+  />
+</div>
+
+            <p id="status" class="setup-status">
+              loading hand tracking model...
+            </p>
+
+            <button id="startButton" type="submit" disabled>
+              start camera
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <div id="stage" class="stage">
+        <div id="cameraContainer" class="camera-container">
+          <video id="webcam" autoplay muted playsinline></video>
+          <canvas id="outputCanvas"></canvas>
+        </div>
+
+        <div id="whisperText" class="whisper-text">
+          <span>You know&hellip;</span>
+          <span>あのね&hellip;</span>
+          <span>那个&hellip;</span>
+        </div>
+      </div>
+
+      <p id="guide" class="guide">
+        두 손을 펼친 뒤 손가락을 하나씩 접어 보세요.
+      </p>
+
+      <section id="ending" class="ending" aria-hidden="true">
+        <p id="endingMessage" class="ending-message">♡</p>
+      </section>
+
+      <div id="helpModal" class="help-modal" aria-hidden="true">
+        <button
+          id="helpBackdrop"
+          class="help-backdrop"
+          type="button"
+          aria-label="사용법 닫기"
+        ></button>
+
+        <section
+          class="help-card"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="helpTitle"
+        >
+          <button
+            id="helpCloseButton"
+            class="help-close-button"
+            type="button"
+            aria-label="사용법 닫기"
+          >
+            ×
+          </button>
+
+          <h2 id="helpTitle">사용법</h2>
+
+          <div class="help-script">
+            <p>show both hands to the camera.p>
+            <p>fold each finger to hear the letter above it.</p>
+            <p>fold l, o, v, e quickly in a row to hear love.</p>
+            <p>
+              once you've heard all ten,<br />
+              make two fists and hold for a moment<br />
+              <span id="helpEndingLine">love confession Completed!</span>
+            </p>
+          </div>
+
+          <button
+            id="helpConfirmButton"
+            class="help-confirm-button"
+            type="button"
+          >
+            ok
+          </button>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

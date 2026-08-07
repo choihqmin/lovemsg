@@ -1,0 +1,525 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  /*
+   * 기본 배경은 흰색 단색이다.
+   * 사용자가 배경 이미지를 고르면 --background-image 로 그 위에 덮어씌워진다.
+   */
+  background-color: #ffffff;
+  background-image: var(--background-image, none);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: #1a1a1a;
+  font-family:
+    "Helvetica Neue",
+    -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+}
+
+button {
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------- */
+/* 설정 화면 (이름 입력)                                          */
+/* ------------------------------------------------------------- */
+
+.setup-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  transition:
+    opacity 0.6s ease,
+    visibility 0.6s ease;
+}
+
+.setup-screen.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.setup-card {
+  width: min(92vw, 420px);
+  padding: 34px 30px;
+  border-radius: 22px;
+  background: #ffffff;
+  color: #222222;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.12);
+}
+
+.setup-title {
+  margin: 0 0 10px;
+  color: #111111;
+  font-size: clamp(20px, 3vw, 24px);
+  font-weight: 300;
+  text-align: center;
+}
+
+.setup-subtitle {
+  margin: 0 0 24px;
+  color: #555555;
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.setup-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.setup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: #555555;
+}
+
+.setup-field input[type="text"] {
+  padding: 12px 14px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #1a1a1a;
+  font-size: 15px;
+}
+
+.setup-field-label {
+  font-size: 13px;
+  color: #555555;
+}
+
+.setup-field-file input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bg-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.bg-picker:hover {
+  border-color: rgba(0, 0, 0, 0.35);
+}
+
+.bg-picker-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  background: #ececec center / cover no-repeat;
+}
+
+.bg-picker-icon {
+  width: 15px;
+  height: 12px;
+  border: 1.5px solid #999999;
+  border-radius: 2px;
+}
+
+.bg-picker-thumb.has-image .bg-picker-icon {
+  display: none;
+}
+
+.bg-picker-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.bg-picker-title {
+  font-size: 13px;
+  color: #1a1a1a;
+}
+
+.bg-picker-hint {
+  font-size: 11px;
+  color: #999999;
+}
+
+.setup-status {
+  margin: 4px 0 0;
+  color: #888888;
+  font-size: 13px;
+  font-weight: 300;
+  text-align: center;
+}
+
+#startButton {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 999px;
+  background: #1a1a1a;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+#startButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.help-button {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  z-index: 30;
+
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.04);
+  color: #1a1a1a;
+  font-size: 18px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+
+  cursor: pointer;
+}
+
+/* 카메라 박스 + 그 아래 문구를 함께 화면 중앙에 배치 */
+.stage {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 1.5s ease,
+    visibility 1.5s ease;
+}
+
+.stage.is-visible {
+  visibility: visible;
+  opacity: 1;
+}
+
+.stage.is-hidden {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.camera-container {
+  position: relative;
+  width: min(72vw, 920px);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000000;
+}
+
+/* "You know… / あのね… / 那个…" — 카메라 바로 아래, 가늘고 꾸밈없는 문구 */
+.whisper-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  color: #1a1a1a;
+  font-family:
+    "Helvetica Neue",
+    -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+  font-size: 14px;
+  font-weight: 200;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+}
+
+#webcam,
+#outputCanvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+#outputCanvas {
+  pointer-events: none;
+}
+
+.guide {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  z-index: 10;
+  width: min(90vw, 650px);
+  margin: 0;
+  transform: translateX(-50%);
+  color: #555555;
+  font-size: 15px;
+  font-weight: 300;
+  text-align: center;
+  transition: opacity 0.8s ease;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.guide.is-visible {
+  visibility: visible;
+  opacity: 1;
+}
+
+.guide.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.help-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(18px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(18px, env(safe-area-inset-left));
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    visibility 0.22s ease;
+}
+
+.help-modal.is-visible {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.help-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.52);
+  cursor: pointer;
+}
+
+.help-card {
+  position: relative;
+  z-index: 1;
+  width: min(92vw, 560px);
+  max-height: min(82vh, 720px);
+  overflow-y: auto;
+  padding: 40px 42px 34px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.98);
+  color: #222222;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.36);
+  -webkit-overflow-scrolling: touch;
+}
+
+.help-card h2 {
+  margin: 0 0 26px;
+  color: #111111;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 300;
+  text-align: center;
+}
+
+.help-script {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  text-align: center;
+}
+
+.help-script p {
+  margin: 0;
+  color: #111111;
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1.8;
+  text-align: center;
+}
+
+.help-close-button {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #777777;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.help-confirm-button {
+  display: block;
+  margin: 18px auto 0;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 10px;
+  background: #4a4a4a;
+  color: #ffffff;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.ending {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  visibility: hidden;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition:
+    opacity 1.8s ease,
+    visibility 1.8s ease;
+}
+
+.ending.is-visible {
+  visibility: visible;
+  opacity: 1;
+}
+
+.ending-message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(88vw, 640px);
+  margin: 0;
+  color: #1a1a1a;
+  font-family:
+    "Helvetica Neue",
+    -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+  font-size: clamp(20px, 3vw, 30px);
+  font-weight: 200;
+  letter-spacing: 0.03em;
+  line-height: 1.6;
+  text-align: center;
+
+  transform: translate3d(-50%, -50%, 0);
+
+  /* 움직임 없이, 한 번만 조용히 페이드인 */
+  opacity: 0;
+  animation: endingFadeIn 2.4s ease forwards;
+  animation-delay: 0.3s;
+}
+
+@keyframes endingFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .help-button {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+
+  .setup-card {
+    padding: 28px 22px;
+  }
+
+  .camera-container {
+    width: 88vw;
+    aspect-ratio: 4 / 3;
+  }
+
+  #status {
+    font-size: 13px;
+  }
+
+  .guide {
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  .help-card {
+    width: min(94vw, 520px);
+    max-height: 84vh;
+    padding: 34px 24px 26px;
+    border-radius: 18px;
+  }
+
+  .help-script {
+    gap: 20px;
+  }
+
+  .help-script p {
+    font-size: 15px;
+    line-height: 1.62;
+  }
+
+  .ending-message {
+    width: 88vw;
+    font-size: 18px;
+  }
+}
