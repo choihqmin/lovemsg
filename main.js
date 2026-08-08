@@ -30,20 +30,20 @@ const CONFIG = {
 
 /*
  * 왼손: i, l, o, v, e  → "I LOVE"
- * 오른손: [이름1], [이름2], [이름3], so, much → "(이름) SO MUCH"
+ * 오른손: you, [이름1], [이름2], so, much → "YOU (이름) SO MUCH"
  *
- * 이름 세 글자는 받는 사람 이름을 입력받아 실행 중에 채워진다.
- * name1 / name2 / name3 는 실제 발음 텍스트가 아니라, 오디오 큐에서 쓰는 식별자다.
+ * 이름 두 조각은 받는 사람 이름을 입력받아 실행 중에 채워진다.
+ * name1 / name2 는 실제 발음 텍스트가 아니라, 오디오 큐에서 쓰는 식별자다.
  */
 const WORDS = {
   left: ["i", "l", "o", "v", "e"],
-  right: ["name1", "name2", "name3", "so", "much"],
+  right: ["you", "name1", "name2", "so", "much"],
 };
 
 // 화면에 손가락 위에 표시할 글자 (오디오 키와 다를 수 있음, 이름 부분은 실제 글자로 표시)
 const DISPLAY_WORDS = {
   left: ["i", "l", "o", "v", "e"],
-  right: ["?", "?", "?", "so", "much"],
+  right: ["u", "?", "?", "so", "much"],
 };
 
 // 미리 녹음된 고정 단어 (이름과 무관하게 항상 동일)
@@ -53,6 +53,7 @@ const SOUND_FILES = {
   o: "o.m4a",
   v: "v.m4a",
   e: "e.m4a",
+  you: "you.m4a",
   so: "so.m4a",
   much: "much.m4a",
   love: "love.m4a",
@@ -193,23 +194,16 @@ function detectSpeechLang(text) {
 
 function applyRecipientName(rawName) {
   const name = rawName.trim();
-  const [chunk1, chunk2, chunk3] = splitNameIntoChunks(name);
+  const [chunk1, chunk2] = splitNameIntoChunks(name);
   const lang = detectSpeechLang(name);
 
   appState.recipientName = name;
 
-  WORDS.right = ["name1", "name2", "name3", "so", "much"];
-  DISPLAY_WORDS.right = [
-    chunk1 || "?",
-    chunk2 || "?",
-    chunk3 || "?",
-    "so",
-    "much",
-  ];
+  WORDS.right = ["you", "name1", "name2", "so", "much"];
+  DISPLAY_WORDS.right = ["u", chunk1 || "?", chunk2 || "?", "so", "much"];
 
   audioManager.setTtsEntry("name1", chunk1, lang);
   audioManager.setTtsEntry("name2", chunk2, lang);
-  audioManager.setTtsEntry("name3", chunk3, lang);
 }
 
 function buildEndingMessage() {
