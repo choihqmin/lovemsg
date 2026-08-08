@@ -147,63 +147,119 @@ function splitNameIntoChunks(rawName) {
   const name = rawName.trim();
 
   if (!name) {
-    return ["", "", ""];
+    return ["", ""];
   }
 
   const characters = Array.from(name);
-  const partsCount = 3;
 
-  if (characters.length >= partsCount) {
-    // 글자를 3묶음으로 최대한 고르게 나눈다 (남는 글자는 앞쪽 묶음에 붙인다).
-    const base = Math.floor(characters.length / partsCount);
-    let remainder = characters.length % partsCount;
-
-    const sizes = [];
-    for (let i = 0; i < partsCount; i += 1) {
-      sizes.push(base + (remainder > 0 ? 1 : 0));
-      if (remainder > 0) {
-        remainder -= 1;
-      }
+  // 한글은 글자 하나가 곧 음절이라 글자 수로 나눈다.
+  if (/[가-힣]/.test(name)) {
+    if (characters.length === 1) {
+      return [name, name];
     }
 
-    const chunks = [];
-    let cursor = 0;
+    const midpoint = Math.ceil(characters.length / 2);
 
-    for (const size of sizes) {
-      chunks.push(characters.slice(cursor, cursor + size).join(""));
-      cursor += size;
+    return [
+      characters.slice(0, midpoint).join(""),
+      characters.slice(midpoint).join(""),
+    ];
+  }
+
+  // 알파벳은 글자가 음절이 아니라서, 마지막 모음 앞의 자음에서 끊는다.
+  // 예: Byeongsu → Byeong / su,  Hamin → Ha / min
+  const vowelGroupStarts = [];
+
+  for (let i = 0; i < characters.length; i += 1) {
+    const isVowel = /[aeiou]/i.test(characters[i]);
+    const prevIsVowel = i > 0 && /[aeiou]/i.test(characters[i - 1]);
+
+    if (isVowel && !prevIsVowel) {
+      vowelGroupStarts.push(i);
     }
-
-    return chunks;
   }
 
-  // 이름이 3글자보다 짧으면 마지막 글자를 반복해서 세 손가락을 모두 채운다.
-  const chunks = characters.slice();
-
-  while (chunks.length < partsCount) {
-    chunks.push(chunks[chunks.length - 1]);
+  // 모음 덩어리가 하나뿐이면 1음절이라 나눌 수 없다.
+  if (vowelGroupStarts.length < 2) {
+    return [name, name];
   }
 
-  return chunks;
+  const lastVowelStart = vowelGroupStarts[vowelGroupStarts.length - 1];
+  const splitAt = Math.max(1, lastVowelStart - 1);
+
+  return [
+    characters.slice(0, splitAt).join(""),
+    characters.slice(splitAt).join(""),
+  ];
 }
 
-// 한글이 포함되어 있으면 한국어 음성으로, 아니면 영어 음성으로 읽는다.
-function detectSpeechLang(text) {
-  return /[가-힣]/.test(text) ? "ko-KR" : "en-US";
+/*
+ * 한글을 영어 발음 표기로 바꾼다.
+ *
+ * 고정 단어 9개는 영어 목소리로 녹음돼 있는데, 이름만 한국어 음성으로 읽으면
+ * 중간에 다른 사람 목소리가 끼어든 것처럼 들린다.
+ * 그래서 한글을 영어 목소리가 읽을 수 있는 철자로 바꿔서 톤을 통일한다.
+ *
+ * 예: 병수 → byuhng / soo,  하윤 → hah / yoon
+ */
+const HANGUL_BASE = 0xac00;
+
+const INITIAL_SOUNDS = [
+  "g", "kk", "n", "d", "tt", "r", "m", "b", "pp", "s",
+  "ss", "", "j", "jj", "ch", "k", "t", "p", "h",
+];
+
+const MEDIAL_SOUNDS = [
+  "ah", "eh", "yah", "yeh", "uh", "eh", "yuh", "yeh", "oh", "wah",
+  "weh", "weh", "yoh", "oo", "wuh", "weh", "wee", "yoo", "uh", "ee",
+  "ee",
+];
+
+const FINAL_SOUNDS = [
+  "", "k", "k", "k", "n", "n", "n", "t", "l", "k",
+  "m", "l", "l", "l", "p", "l", "m", "p", "p", "t",
+  "t", "ng", "t", "t", "k", "t", "p", "t",
+];
+
+function romanizeKorean(text) {
+  let result = "";
+
+  for (const character of Array.from(text)) {
+    const code = character.charCodeAt(0) - HANGUL_BASE;
+
+    // 완성형 한글이 아니면 그대로 둔다 (영문 이름 등).
+    if (code < 0 || code > 11171) {
+      result += character;
+      continue;
+    }
+
+    const initialIndex = Math.floor(code / (21 * 28));
+    const medialIndex = Math.floor((code % (21 * 28)) / 28);
+    const finalIndex = code % 28;
+
+    result +=
+      INITIAL_SOUNDS[initialIndex] +
+      MEDIAL_SOUNDS[medialIndex] +
+      FINAL_SOUNDS[finalIndex];
+  }
+
+  return result;
 }
 
 function applyRecipientName(rawName) {
   const name = rawName.trim();
   const [chunk1, chunk2] = splitNameIntoChunks(name);
-  const lang = detectSpeechLang(name);
 
   appState.recipientName = name;
 
   WORDS.right = ["you", "name1", "name2", "so", "much"];
+
+  // 화면에는 입력한 그대로(한글이면 한글) 보여준다.
   DISPLAY_WORDS.right = ["u", chunk1 || "?", chunk2 || "?", "so", "much"];
 
-  audioManager.setTtsEntry("name1", chunk1, lang);
-  audioManager.setTtsEntry("name2", chunk2, lang);
+  // 소리는 나머지 단어들과 같은 영어 목소리로 통일한다.
+  audioManager.setTtsEntry("name1", romanizeKorean(chunk1), "en-US");
+  audioManager.setTtsEntry("name2", romanizeKorean(chunk2), "en-US");
 }
 
 function buildEndingMessage() {
