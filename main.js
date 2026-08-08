@@ -827,14 +827,31 @@ async function startWebcam() {
       return;
     }
 
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: "user",
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
-      },
-      audio: false,
-    });
+    let stream;
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "user",
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+    } catch (error) {
+      // 데스크탑 웹캠은 facingMode를 지원하지 않는 경우가 있어 조건 없이 한 번 더 시도한다.
+      if (
+        error.name === "NotFoundError" ||
+        error.name === "OverconstrainedError"
+      ) {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
+      } else {
+        throw error;
+      }
+    }
 
     elements.video.srcObject = stream;
     await elements.video.play();
@@ -861,6 +878,11 @@ async function startWebcam() {
 
     if (error.name === "NotAllowedError") {
       elements.status.textContent = "camera access was denied.";
+    } else if (error.name === "NotFoundError") {
+      elements.status.textContent = "no camera found on this device.";
+    } else if (error.name === "NotReadableError") {
+      elements.status.textContent =
+        "camera is in use by another app. close it and try again.";
     } else {
       elements.status.textContent = "couldn't start the camera.";
     }
