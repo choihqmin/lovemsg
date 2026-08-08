@@ -20,13 +20,12 @@ const CONFIG = {
     soundName: "love",
   },
 
-  mediaPipe: {
+mediaPipe: {
     wasmPath:
-      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm",
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.0.1/wasm",
     modelPath:
       "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
   },
-};
 
 /*
  * 왼손: i, l, o, v, e  → "I LOVE"
