@@ -55,4 +55,6 @@ npm run dev
 원작자를 특정하지 못해 이름을 밝히지 못했습니다.
 원작자가 확인되는 대로 이 문서에 작자와 원작물 링크를 바로 기재하겠습니다.
 
-문의사항과 원작자 정보 제공은 인스타그램 [@choihqmin](https://instagram.com/choihqmin) 으로 부탁드립니다.
+원작자: @bigturdsandwich 님
+
+문의사항은 인스타그램 [@choihqmin](https://instagram.com/choihqmin) 으로 부탁드립니다.
