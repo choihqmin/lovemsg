@@ -221,29 +221,42 @@ const FINAL_SOUNDS = [
   "t", "ng", "t", "t", "k", "t", "p", "t",
 ];
 
+// 음절끼리는 띄어 쓴다. 붙여 쓰면 영어 목소리가 "chwehhah"(최하)처럼
+// 한 단어로 읽어서 발음이 뭉개지기 때문이다.
 function romanizeKorean(text) {
-  let result = "";
+  const parts = [];
+  let plain = "";
 
   for (const character of Array.from(text)) {
     const code = character.charCodeAt(0) - HANGUL_BASE;
 
     // 완성형 한글이 아니면 그대로 둔다 (영문 이름 등).
     if (code < 0 || code > 11171) {
-      result += character;
+      plain += character;
       continue;
+    }
+
+    if (plain) {
+      parts.push(plain);
+      plain = "";
     }
 
     const initialIndex = Math.floor(code / (21 * 28));
     const medialIndex = Math.floor((code % (21 * 28)) / 28);
     const finalIndex = code % 28;
 
-    result +=
+    parts.push(
       INITIAL_SOUNDS[initialIndex] +
-      MEDIAL_SOUNDS[medialIndex] +
-      FINAL_SOUNDS[finalIndex];
+        MEDIAL_SOUNDS[medialIndex] +
+        FINAL_SOUNDS[finalIndex],
+    );
   }
 
-  return result;
+  if (plain) {
+    parts.push(plain);
+  }
+
+  return parts.join(" ").replace(/\s+/g, " ").trim();
 }
 
 function applyRecipientName(rawName) {
@@ -294,6 +307,30 @@ class AudioManager {
     this.isPlaying = false;
     this.unlocked = false;
     this.ttsReady = false;
+
+    // 크롬은 목소리 목록을 비동기로 불러와서, 처음 getVoices()를 부르면
+    // 빈 목록이 온다. 그때 이름을 읽으면 고른 목소리(Samantha 등) 대신
+    // 기본 목소리가 나온다. 미리 한 번 불러서 목록을 받아 둔다.
+    this.voices = [];
+    this.refreshVoices();
+
+    if (window.speechSynthesis) {
+      window.speechSynthesis.addEventListener?.("voiceschanged", () =>
+        this.refreshVoices(),
+      );
+    }
+  }
+
+  refreshVoices() {
+    try {
+      const voices = window.speechSynthesis?.getVoices() || [];
+
+      if (voices.length > 0) {
+        this.voices = voices;
+      }
+    } catch {
+      // 목소리 목록을 못 읽어도 lang 설정으로 읽는다.
+    }
   }
 
   setTtsEntry(name, text, lang) {
@@ -563,7 +600,9 @@ pickVoiceForLang(lang) {
       return null;
     }
 
-    const voices = window.speechSynthesis.getVoices() || [];
+    this.refreshVoices();
+
+    const voices = this.voices;
     const shortLang = lang.split("-")[0];
 
     // 듣기 좋은 목소리를 우선 고른다 (설치돼 있으면 이 순서대로 선택)
@@ -611,7 +650,19 @@ pickVoiceForLang(lang) {
       this.currentUtterance = utterance;
       this.isPlaying = true;
 
+      let done = false;
+      let watchdog = null;
+
+      // onend와 onerror가 둘 다 오거나 cancel() 뒤에 늦게 와도 한 번만 처리한다.
+      // 두 번 처리하면 다음 단어 두 개가 겹쳐서 재생될 수 있다.
       const finish = () => {
+        if (done) {
+          return;
+        }
+
+        done = true;
+        clearTimeout(watchdog);
+
         if (this.currentUtterance === utterance) {
           this.currentUtterance = null;
           this.isPlaying = false;
@@ -620,6 +671,29 @@ pickVoiceForLang(lang) {
         resolve();
         void this.drainQueue();
       };
+
+      // 일부 브라우저(크롬, 안드로이드)는 onend를 끝내 보내지 않을 때가 있다.
+      // 그러면 isPlaying이 계속 true로 남아 이름 뒤의 so, much가 영영 안 나온다.
+      // 이름 조각은 짧아서 이 시간 안에 끝나므로, 넘기면 멈춘 것으로 보고 넘어간다.
+      const maxMs = 4000 + entry.text.length * 150;
+      watchdog = setTimeout(() => {
+        if (done) {
+          return;
+        }
+
+        console.warn(`${name} TTS 응답 없음, 다음 단어로 넘어감`);
+
+        // 이미 다른 소리로 넘어갔다면 그 소리를 끊지 않는다.
+        if (this.currentUtterance === utterance) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch {
+            // 무시
+          }
+        }
+
+        finish();
+      }, maxMs);
 
       utterance.onend = finish;
       utterance.onerror = finish;
